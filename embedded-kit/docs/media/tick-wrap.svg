@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="362" viewBox="0 0 960 362" role="img" aria-labelledby="title desc">
+  <title id="title">Measure elapsed ticks across timer wrap</title>
+  <desc id="desc">An eight-bit diagram shows a start value of 253 and a current value of 3. The timer crosses zero. Six tick transitions occur. A real block uses unsigned thirty-two-bit subtraction to calculate elapsed ticks across wrap.</desc>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#2c4359" opacity=".4"/></pattern>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0L8 4.5L0 9" fill="none" stroke="#869cb3" stroke-width="1.6"/></marker>
+  </defs>
+  <rect width="960" height="362" rx="25" fill="#0e1c2c"/>
+  <rect x="1" y="1" width="958" height="360" rx="24" fill="url(#grid)"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="36" y="42" font-size="15" font-weight="700" fill="#73e8c4" letter-spacing="2.5">FIRMWARE / MONOTONIC TICKS</text>
+    <text x="36" y="82" font-size="34" font-weight="760" fill="#f5faff">Elapsed time survives wraparound</text>
+    <text x="37" y="112" font-size="17" fill="#bccde0">An 8-bit counter for illustration; the C block uses a 32-bit counter.</text>
+    <rect x="35" y="134" width="890" height="126" rx="16" fill="#15283a" stroke="#2f465d"/>
+    <text x="109" y="158" text-anchor="middle" fill="#73e8c4" font-size="13" font-weight="700" letter-spacing="1">START</text>
+    <text x="480" y="158" text-anchor="middle" fill="#ffae9f" font-size="13" font-weight="700" letter-spacing="1">WRAP</text>
+    <text x="852" y="158" text-anchor="middle" fill="#afbfff" font-size="13" font-weight="700" letter-spacing="1">NOW</text>
+    <g fill="#20384b">
+      <rect x="67" y="170" width="84" height="53" fill="#1e4947" stroke="#73e8c4" rx="11"/>
+      <rect x="191" y="170" width="84" height="53" rx="11"/>
+      <rect x="315" y="170" width="84" height="53" rx="11"/>
+      <rect x="439" y="170" width="84" height="53" fill="#463444" stroke="#ffae9f" rx="11"/>
+      <rect x="563" y="170" width="84" height="53" rx="11"/>
+      <rect x="687" y="170" width="84" height="53" rx="11"/>
+      <rect x="811" y="170" width="84" height="53" fill="#343f68" stroke="#afbfff" rx="11"/>
+    </g>
+    <g text-anchor="middle" fill="#f5faff" font-size="23" font-weight="700">
+      <text x="109" y="205">253</text><text x="233" y="205">254</text><text x="357" y="205">255</text>
+      <text x="481" y="205">0</text><text x="605" y="205">1</text><text x="729" y="205">2</text><text x="853" y="205">3</text>
+    </g>
+    <g stroke="#869cb3" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M157 197h26"/><path d="M281 197h26"/><path d="M405 197h26"/>
+      <path d="M529 197h26"/><path d="M653 197h26"/><path d="M777 197h26"/>
+    </g>
+    <text x="480" y="246" text-anchor="middle" font-size="14" fill="#bccde0">Six ticks elapsed. Zero is just the next counter value.</text>
+    <rect x="35" y="279" width="890" height="54" rx="12" fill="#1e4947"/>
+    <text x="55" y="311" fill="#eefffa" font-size="16" font-weight="700">Use unsigned subtraction</text>
+    <text x="300" y="311" fill="#e1fff7" font-size="16">Elapsed is (now − start) modulo the counter range; do not wait a full wrap.</text>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+<title id="t">Atomic file replacement</title><desc id="d">Write and sync a temporary file in the same directory, rename it, then sync the parent directory. Before rename a failure leaves the original intact; after rename a directory sync failure leaves durability uncertain.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#81a4ce"/></marker></defs>
+<rect width="900" height="330" rx="18" fill="#0c1629"/>
+<g font-family="system-ui, sans-serif">
+<text x="35" y="32" fill="#91dce2" font-size="13" font-weight="700" letter-spacing="2">EMBEDDED LINUX · STORAGE</text>
+<text x="35" y="76" fill="#f8fafc" font-size="32" font-weight="700">Replace a file without exposing a partial write</text>
+<g fill="#182a45" stroke="#42658b">
+<rect x="35" y="125" width="181" height="88" rx="12"/><rect x="251" y="125" width="181" height="88" rx="12"/>
+<rect x="467" y="125" width="181" height="88" rx="12"/><rect x="683" y="125" width="181" height="88" rx="12"/>
+</g>
+<g stroke="#81a4ce" stroke-width="2" marker-end="url(#a)"><path d="M220 169H244"/><path d="M436 169H460"/><path d="M652 169H676"/></g>
+<g fill="#fff" font-size="17" font-weight="700" text-anchor="middle">
+<text x="125" y="157">1 · Write temp file</text><text x="341" y="157">2 · Sync file</text>
+<text x="557" y="157">3 · Rename</text><text x="773" y="157">4 · Sync directory</text>
+</g>
+<g fill="#c1d5ec" font-size="14" text-anchor="middle">
+<text x="125" y="184">Same directory</text><text x="341" y="184">Flush data first</text>
+<text x="557" y="184">New name becomes live</text><text x="773" y="184">Persist the name change</text>
+</g>
+<path d="M35 249H424M467 249H864" stroke="#4f7198"/>
+<g font-size="14" font-weight="700">
+<text x="35" y="275" fill="#9de8dd">FAILURE BEFORE RENAME</text><text x="467" y="275" fill="#ffd390">SYNC FAILURE AFTER RENAME</text>
+</g>
+<g fill="#d8e6f5" font-size="15"><text x="35" y="300">Original target stays in place.</text><text x="467" y="300">New file may be live; durability is unconfirmed.</text></g>
+</g></svg>

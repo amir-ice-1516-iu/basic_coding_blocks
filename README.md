@@ -4,6 +4,10 @@ A learn-by-doing collection for Python and embedded-adjacent development.
 Start with the small, tested modules below. The older numbered directories
 are a study archive, not part of the tested toolkit.
 
+## Embedded C Field Kit
+
+New to firmware or Embedded Linux? Start with the [Embedded C Field Kit](embedded-kit/README.md): six reusable C blocks, a hardware-free demo and tests, and step-by-step visual guides.
+
 ## Run your first example
 
 From the repository root, with Python 3.10 or newer:
