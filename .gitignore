@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.o
+*.exe
+.env
+.env.*
+!.env.example
+*.pem
+*.key
