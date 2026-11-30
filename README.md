@@ -4,6 +4,10 @@ A learn-by-doing collection for Python and embedded-adjacent development.
 Start with the small, tested modules below. The older numbered directories
 are a study archive, not part of the tested toolkit.
 
+## 33 numbered lessons
+
+Work through the [numbered learning track](docs/numbered-learning-track.md) one folder at a time. Every topic has a runnable demo, tests, a diagram, and a short exercise. Use only the curated `lab/` files for this track; the older material beside them is not part of the test suite.
+
 ## Embedded C Field Kit
 
 New to firmware or Embedded Linux? Start with the [Embedded C Field Kit](embedded-kit/README.md): six reusable C blocks, a hardware-free demo and tests, and step-by-step visual guides.

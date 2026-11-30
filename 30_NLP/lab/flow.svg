@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="250" viewBox="0 0 950 250" role="img" aria-label="Bound note → Normalize tokens → Score each label → Route or review">
+<title>Topic 30 · operating flow</title><desc>Bound note → Normalize tokens → Score each label → Route or review</desc>
+<rect width="950" height="250" rx="18" fill="#0c172b"/>
+<g font-family="DejaVu Sans, system-ui, sans-serif">
+<text x="36" y="39" fill="#7ef0d6" font-size="16" font-weight="700" letter-spacing="2">BASIC CODING BLOCKS  ·  LAB 30</text>
+<text x="36" y="78" fill="#f4f8ff" font-size="29" font-weight="700">How this block works</text>
+<rect x="36" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
+<text x="50" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 01</text>
+<text x="50" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Bound note</text>
+<path d="M227 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
+<rect x="264" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
+<text x="278" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 02</text>
+<text x="278" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Normalize tokens</text>
+<path d="M455 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
+<rect x="492" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
+<text x="506" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 03</text>
+<text x="506" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Score each label</text>
+<path d="M683 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
+<rect x="720" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
+<text x="734" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 04</text>
+<text x="734" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Route or review</text>
+<text x="36" y="230" fill="#b8cbe1" font-size="13">Follow the sample input through the four stages; then try the exercise below the lab.</text></g></svg>
