@@ -1,0 +1,5 @@
+.build/
+.c-examples/
+build/
+.build/
+/*.bin

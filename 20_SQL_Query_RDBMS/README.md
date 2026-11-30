@@ -1,26 +1,29 @@
-# 20 · SQL and RDBMS: idempotent SQLite inserts
+# 20 · SQL: safe SQLite event storage
 
-![A stable event ID and bound payload reach one transaction; identical retries are accepted without a second row, and conflicts are rejected.](lab/flow.svg)
+![The SQLite write binds values, checks for exact retries, and returns the transaction choice to the caller](lab/flow.svg)
 
-Flow: Validate event | Bind SQL parameters | Insert or compare | Commit or roll back
+A restart or lost acknowledgment can deliver the same event twice. A stable ID and a unique key let the database enforce the rule instead of relying on a race-prone “check, then insert” flow.
 
-![Animated walkthrough of SQLite insert and deduplication](lab/walkthrough.gif)
+## Run from this chapter
 
-**What you learn.** A transaction groups writes; idempotency means repeating the same request does not duplicate its effect. Local telemetry stores and background workers often receive the same event twice after a restart or lost acknowledgment. Give each event a stable ID, constrain it to one row, and treat reusing that ID with different bytes as a conflict.
-
-## Run from this folder
+On Debian or Ubuntu, install the SQLite development package (`libsqlite3-dev`) if it is missing. SQLite 3.24 or newer is needed for the UPSERT clause.
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-The demo prints `first insert: True` and `same payload: False`. The tests also close and reopen a temporary database, verify that SQL punctuation is treated as literal data, and check that a conflict can roll back a batch.
+Expected demo: `first insert: inserted; retry: already present`. Use `make -C lab run-03_savepoint` for one extra.
 
-## Copy into a project
+| Entry | Example | Why it matters |
+|---|---|---|
+| 01 | [Insert by stable event ID](lab/demo.c) | Retry identical data without duplicating a row; reject changed bytes under the same ID |
+| 02 | [Page using a key cursor](lab/examples/02_list_page.c) | Traverse in deterministic order with a bound limit and no offset scan |
+| 03 | [Rollback to a savepoint](lab/examples/03_savepoint.c) | Discard part of a transaction without losing earlier work |
+| 04 | [Advance a schema version](lab/examples/04_schema_version.c) | Keep a simple migration and its version update in one transaction |
+| 05 | [Set a bounded busy policy](lab/examples/05_busy_policy.c) | Treat contention as a condition to handle, not a reason to block forever |
 
-Copy `lab/block.py` after reviewing the repository licence. Open a SQLite connection, call `ensure_schema(conn)`, and write inside a caller-owned transaction such as `with conn:` on a standard connection with transaction handling enabled. `record_event(conn, event_id, payload)` returns true for a new row, false for an exact retry, and raises `ConflictingEvent` for different bytes under an existing ID. Handle SQLite errors at the application boundary and close the connection explicitly; a connection transaction context does not close it.
+Copy `lab/block.h` and `lab/block.c` and link `-lsqlite3`. Call `store_init` once on a writable connection. Start `BEGIN IMMEDIATE`, call `store_put`, then commit or roll back. On `SQLITE_OK`, inspect the result: inserted, identical replay or conflicting data. On SQLite errors the output is unchanged. Reject on conflict by rolling back according to the caller's policy. Always bind values and finalize prepared statements.
 
-**Limits.** Use SQLite 3.24 or later for the conflict clause. This starter table is not a complete telemetry outbox: add migration/version control, retention, retry policy and acknowledgment state if required. Commit before acknowledging an event externally. Persist IDs with the events so retries reuse them. Configure lock timeouts and storage behavior for the real workload.
+**Limits:** Do not acknowledge a device event before commit succeeds. This is not a complete outbox, a migration manager, or a power-loss certification. Decide on lock retries, lifecycle, retention, indexes, storage sync and concurrency tests before deployment. Use a new database created with this schema, not a legacy database merely because it has a table named `events`.
 
-**Try it.** Add a bounded query for the first N pending events after designing an explicit pending/acknowledged state. Keep the reset/reopen tests.
+**Try it:** Add a two-event batch where the second conflicts, and confirm the first event is absent after rollback.

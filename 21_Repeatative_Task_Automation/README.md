@@ -1,24 +1,27 @@
-# 21 · Task automation: run on a monotonic schedule
+# 21 · Automation: periodic jobs and safe process control
 
-![A periodic job schedules on a fixed grid and skips missed slots after an overrun.](lab/flow.svg)
+![A monotonic scheduler waits on a fixed grid, runs one job, and skips missed slots](lab/flow.svg)
 
-Flow: Take monotonic time | Wait for grid slot | Run one job | Skip missed slots
+A fixed-rate job should not drift by its own runtime. The scheduler measures elapsed time on a **monotonic clock**, which continues independently of corrections to the wall clock. It runs the first job immediately and skips expired slots.
 
-**What you learn.** Use a monotonic clock for elapsed time, because setting the wall clock should not change an interval. A fixed-rate polling loop runs on a grid instead of sleeping a full period after each job. This block runs jobs sequentially and skips expired slots after a long execution.
-
-## Run from this folder
+## Run from this chapter
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-The fake-clock demo prints `sample at 0s`, `sample at 2s`, and `sample at 4s`. Each simulated job takes 1.4 seconds against a one-second schedule, which makes the skipped slots visible without waiting.
+The demo uses synthetic time and starts jobs at 0, 2000 and 4000 ms. A simulated job takes 1400 ms against a 1000 ms schedule. No test waits that long. Try `make -C lab run-04_graceful_stop` for the stop example.
 
-## Copy into a project
+| Entry | Example | Why it matters |
+|---|---|---|
+| 01 | [Run on a monotonic grid](lab/demo.c) | Avoid drift, run jobs sequentially, and skip overruns |
+| 02 | [Cap exponential retries](lab/examples/02_capped_backoff.c) | Limit attempts and avoid runaway backoff arithmetic |
+| 03 | [Guard against overlapping invocations](lab/examples/03_singleton_job.c) | Use an advisory lock shared by cooperating local processes |
+| 04 | [Request a graceful stop](lab/examples/04_graceful_stop.c) | Do work and cleanup in the main path, not inside a signal handler |
+| 05 | [Honor an overall run budget](lab/examples/05_run_budget.c) | Refuse a unit of work that would outlive a controlled window |
 
-Copy `lab/block.py` after reviewing the repository licence. Supply a callable, the period in nanoseconds and a finite run count. The first run starts immediately; a zero count does nothing. Input validation raises `ValueError`. A job exception propagates unchanged so the caller can apply an explicit policy. Set time bounds on I/O inside the job. To test a schedule, inject a monotonically advancing clock and matching sleep function rather than using real time.
+Copy `lab/block.h` and `lab/block.c`. Use `periodic_run` with the POSIX `periodic_monotonic` and `periodic_sleep_until` adapters or supply a fake clock/sleep pair for tests. Callback failures are returned unchanged. A successful wait that wakes before the deadline violates the adapter contract and returns `EIO`.
 
-**Limits.** This does not provide hard real-time deadlines, distributed locks, cancellation or a durable job queue. An OS wake-up may be late. Business schedules such as “at 08:00 every Monday” need a calendar-aware timer instead.
+**Limits:** POSIX timers are not hard real time. The scheduler cannot interrupt a blocking job, and the example budget uses a known synthetic runtime; real I/O must enforce its own deadline. Add jitter and idempotency in a distributed retry policy. Advisory locks only coordinate cooperating processes on compatible filesystems; retain a stable lock inode in production.
 
-**Try it.** Change the demo job duration to 0.4 seconds and predict the three timestamps. Then write a test with the first job ending at exactly one period.
+**Try it:** Reduce simulated duration to 400 ms and confirm the job starts at 0, 1000 and 2000 ms without drifting.

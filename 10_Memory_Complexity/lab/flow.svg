@@ -1,24 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="950" height="250" viewBox="0 0 950 250" role="img" aria-label="Read one sample → Evict oldest value → Update running sum → Emit one summary">
-<title>Topic 10 · operating flow</title><desc>Read one sample → Evict oldest value → Update running sum → Emit one summary</desc>
-<rect width="950" height="250" rx="18" fill="#0c172b"/>
-<g font-family="DejaVu Sans, system-ui, sans-serif">
-<text x="36" y="39" fill="#7ef0d6" font-size="16" font-weight="700" letter-spacing="2">BASIC CODING BLOCKS  ·  LAB 10</text>
-<text x="36" y="78" fill="#f4f8ff" font-size="29" font-weight="700">How this block works</text>
-<rect x="36" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="50" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 01</text>
-<text x="50" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Read one sample</text>
-<path d="M227 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="264" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="278" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 02</text>
-<text x="278" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Evict oldest</text>
-<text x="278" y="182" fill="#f4f8ff" font-size="15" font-weight="700">value</text>
-<path d="M455 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="492" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="506" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 03</text>
-<text x="506" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Update</text>
-<text x="506" y="182" fill="#f4f8ff" font-size="15" font-weight="700">running sum</text>
-<path d="M683 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="720" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="734" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 04</text>
-<text x="734" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Emit one summary</text>
-<text x="36" y="230" fill="#b8cbe1" font-size="13">Follow the sample input through the four stages; then try the exercise below the lab.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="936" height="251" viewBox="0 0 936 251" role="img" aria-labelledby="title summary">
+<title id="title">Maintain an exact rolling sum</title><desc id="summary">Accept one reading Then Subtract oldest Then Insert new value Then Return sum and count. Fixed caller storage. Subtract the old reading only after the window fills.</desc>
+<defs><marker id="arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l6 3-6 3z" fill="#7dd3fc"/></marker></defs>
+<rect width="936" height="251" rx="17" fill="#0c1b2d"/>
+<g font-family="system-ui,sans-serif">
+<text x="36" y="37" fill="#67e8f9" font-size="13" font-weight="700" letter-spacing="2">C11 FIELD GUIDE / CHAPTER 10</text>
+<text x="36" y="77" fill="#f8fafc" font-size="30" font-weight="700">Maintain an exact rolling sum</text>
+<rect x="36" y="105" width="190" height="80" rx="12" fill="#152b43" stroke="#315677"/><text x="50" y="130" fill="#67e8f9" font-size="13" font-weight="700">01</text><text x="50" y="159" fill="#f1f5f9" font-size="15" font-weight="600">Accept one reading</text><path d="M225 145h19" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arrow)"/><rect x="260" y="105" width="190" height="80" rx="12" fill="#152b43" stroke="#315677"/><text x="274" y="130" fill="#67e8f9" font-size="13" font-weight="700">02</text><text x="274" y="159" fill="#f1f5f9" font-size="15" font-weight="600">Subtract oldest</text><path d="M449 145h19" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arrow)"/><rect x="484" y="105" width="190" height="80" rx="12" fill="#152b43" stroke="#315677"/><text x="498" y="130" fill="#67e8f9" font-size="13" font-weight="700">03</text><text x="498" y="159" fill="#f1f5f9" font-size="15" font-weight="600">Insert new value</text><path d="M673 145h19" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arrow)"/><rect x="708" y="105" width="190" height="80" rx="12" fill="#152b43" stroke="#315677"/><text x="722" y="130" fill="#67e8f9" font-size="13" font-weight="700">04</text><text x="722" y="159" fill="#f1f5f9" font-size="15" font-weight="600">Return sum and count</text>
+<text x="36" y="224" fill="#c2d7eb" font-size="15">Fixed caller storage. Subtract the old reading only after the window fills.</text>
+</g></svg>

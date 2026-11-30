@@ -1,29 +1,31 @@
-# 33 · GPRS / MQTT: modem connection lifecycle
+# SIM800L AT transactions and MQTT frame basics
 
-![A simulated device attaches to GPRS, attempts MQTT, then reconnects with backoff](lab/flow.svg)
+Split modem bring-up from application messaging. The C sample sends nothing: it consumes synthetic UART chunks, checks the packet-attach result, then prints a small MQTT PUBLISH frame so you can inspect every byte.
 
-Flow: Attach GPRS | Connect MQTT | Report ready | Back off on failure
+![SIM800L AT transactions and MQTT frame basics flow](lab/flow.svg)
 
-![Animated walkthrough of modem link lifecycle](lab/walkthrough.gif)
+![Animation of AT response, error and deadline](lab/walkthrough.gif)
 
-A cellular link can fail at more than one layer. Model the phases independently
-so a late modem response cannot accidentally bring a newer connection online.
+## Try it
+
+From this folder on Linux or WSL:
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-Expect `attach_gprs`, `connect_mqtt`, `link_ready`, then `close_link` with
-retry at 1,400 ms. Copy `lab/block.py` for an **offline-tested state machine**.
-Call `tick(now_ms)` regularly and send adapter events with the current attempt ID.
-Use a monotonic time base and a single owner; returned actions must be serviced by
-your adapter. A link-ready action does not prove a publish was acknowledged.
+| Entry | Learn by running |
+| --- | --- |
+| 1. [demo.c](lab/demo.c) | Combine a simulated packet-attach query with an unsent MQTT frame preview. |
+| 2. [02_at_probe_split.c](lab/examples/02_at_probe_split.c) | Exercise the same AT probe response at every byte-split point. |
+| 3. [03_at_deadline.c](lab/examples/03_at_deadline.c) | Reject a late completion after a wrap-safe deadline. |
+| 4. [04_attach_gate.c](lab/examples/04_attach_gate.c) | Keep `OK`, packet attachment, and broker connectivity as separate states. |
+| 5. [05_mqtt_binary_payload.c](lab/examples/05_mqtt_binary_payload.c) | Preserve embedded zero bytes in MQTT payload framing. |
 
-**Try it:** deliver the previous attempt's success after a timeout; confirm that
-the new attempt is unchanged. Test actual modem commands, SIM provisioning,
-antenna, supply peaks and local 2G service availability separately. This lab does
-not talk to hardware, enable plaintext MQTT, or embed credentials. For deployment
-use an approved module and maintained MQTT/TLS stack with certificate validation,
-publish acknowledgment, a durable bounded outbox if loss matters, and retry jitter
-for fleets. Verify those against your target module and broker.
+## Reuse it
+
+Copy `lab/block.h` and `lab/block.c` together. Example-specific functions are small enough to extract, but review their assumptions and bring along the matching tests.
+
+This bounded CRLF parser handles two line-mode commands, not a full modem driver. Unknown lines are ignored for transaction completion; real code must route unsolicited notifications, and recover/drain after timeout or protocol error before starting a new transaction. Packet attachment alone does not mean an IP or MQTT session exists. On hardware verify UART levels, supply and operator 2G availability. Use a maintained MQTT client over a transport with verified TLS; the teaching encoder omits CONNECT, keepalive, retries, multi-byte Remaining Length and QoS 1/2. See the [SIMCom SIM800 AT command manual](https://www.simcom.com/technical_files-p4.html?filetype=0&pro_cat=0&pro_li=43&time=0) and [OASIS MQTT 3.1.1, §3.3](https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html).
+
+**Exercise:** Add a test that receives `+CGATT: 1` then never receives `OK`. Confirm that the result is timeout and do not advance the bearer state.

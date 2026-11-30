@@ -1,54 +1,59 @@
-# 29. GUI with Kivy: keep display logic out of the UI toolkit
+# 29. GUI with Kivy: native C status logic behind a GUI
 
-![A simulated reading and the last state feed a pure presenter, then Kivy renders the resulting status.](lab/flow.svg)
+![A reading and the last state enter a C function; the resulting status goes back to a GUI.](lab/flow.svg)
 
-Flow: Enter reading | Validate input | Apply hysteresis | Render status
+**When to use it:** A touch-panel application needs to display equipment
+status consistently, but its native C logic needs to be tested without
+a screen. The chapter is a **C11 lab**. Kivy is a Python UI framework;
+this example supplies a reusable C core and a C ABI, not a Kivy GUI
+rewritten in C.
 
-**When to use it:** A touch-panel application needs to show equipment status.
-Keeping validation and state transitions in an ordinary Python function lets
-you test behavior on a headless build server. Hysteresis means using separate
-thresholds to activate and clear a display so it does not flicker near one
-cutoff.
+## Build and try
 
-## Run without a display
-
-From this topic folder:
+From this chapter, run:
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-Expected demo:
+The demo reports `72 C -> normal`, then alarms at 81 C, remains in alarm
+at 77 C, and clears at 74 C. Tests cover exact threshold boundaries, a
+lost sample, implausible readings, and invalid configuration.
 
-```text
-72.0 °C | Normal
-81.0 °C | ALARM
-77.0 °C | ALARM
-74.0 °C | Normal
-```
+## Five runnable C examples
+
+Run every example with `make -C lab examples`.
+
+| # | Source | Reuse pattern |
+|---|---|---|
+| 01 | [Alarm state model](lab/demo.c) | Keep status stable with independent trip and clear thresholds |
+| 02 | [Telemetry freshness](lab/examples/02_freshness.c) | Mark a reading stale using a monotonic counter |
+| 03 | [Display label](lab/examples/03_label_format.c) | Format a status string into a bounded caller buffer |
+| 04 | [Chart scaling](lab/examples/04_chart_scaling.c) | Clip outliers and map a data value to screen coordinates |
+| 05 | [Button edge event](lab/examples/05_event_edges.c) | Submit one logical action per press, not per sample |
+
+All five examples are native C and run headless. The ABI can be bound to Kivy
+without putting presentation logic inside a widget callback.
 
 ## Copy / adapt
 
-Copy the pure [presenter](lab/block.py). Construct a `ViewState`, then call
-`present_temperature(raw, prior, clear_below=75, trip_at=80)` and retain the
-returned state. A numeric sample at or above the trip level activates the
-display; a valid sample below the clear level deactivates it. Invalid input
-adds an error and keeps the previous display and alarm; bad threshold
-configuration raises `ValueError`. Replace demo limits and units with those
-specified by your product.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c), or on Linux build a
+loadable module with `make -C lab shared`. `alarm_step` takes the previous
+alarm flag, sample-valid flag, temperature and thresholds in millidegrees
+Celsius, and an output pointer for the next alarm flag. Use `0` or `1` for
+each flag. An alarm turns on at or above the trip threshold and stays on until
+the value falls below the clear threshold. This gap, called hysteresis,
+prevents rapid toggling. A missing or invalid sample keeps the prior state;
+bad configuration returns `PRESENTER_BAD_CONFIG` without writing the output.
+Check the return code and show stale/invalid readings explicitly.
 
-The [optional Kivy adapter](lab/kivy_app.py) uses the same presenter.
-To open it, use a display-capable environment with Kivy set up following the
-[official install guide](https://kivy.org/doc/stable/gettingstarted/installation.html),
-then run `python lab/kivy_app.py`. The adapter was syntax-checked, not launched
-on a graphical display. No optional library is required by the regular demo
-or tests.
+For a Kivy front end, bind the C symbol using your FFI (e.g. `ctypes`
+maps these arguments to C int, C int, int32, int32, int32, and pointer to
+C int). Map status codes to a visible state and store the new alarm flag
+in your presenter. Use the GUI thread for widget updates and keep hardware
+I/O out of it. The C demo and a Linux shared-library ABI call were tested;
+a Kivy GUI, OS portability of the shared object, and physical input were not.
+This model does not operate equipment or replace a safety interlock.
 
-Do not block the real GUI event loop with hardware I/O. Read on an appropriate
-worker, marshal changes to the UI thread, and make stale/no-data state
-visible. This visual alarm demo does not perform any protective action or
-replace a safety interlock.
-
-**Try it:** Change the clear level to 70 and add a test showing why a 74 °C
-sample does not clear an already-active alarm.
+**Try it:** Move the clear threshold to 70 C. Add a test explaining why
+74 C no longer clears the alarm.

@@ -1,23 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="950" height="250" viewBox="0 0 950 250" role="img" aria-label="Read lazy input → Cap pending jobs → Run worker pool → Yield in input order">
-<title>Topic 15 · operating flow</title><desc>Read lazy input → Cap pending jobs → Run worker pool → Yield in input order</desc>
-<rect width="950" height="250" rx="18" fill="#0c172b"/>
-<g font-family="DejaVu Sans, system-ui, sans-serif">
-<text x="36" y="39" fill="#7ef0d6" font-size="16" font-weight="700" letter-spacing="2">BASIC CODING BLOCKS  ·  LAB 15</text>
-<text x="36" y="78" fill="#f4f8ff" font-size="29" font-weight="700">How this block works</text>
-<rect x="36" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="50" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 01</text>
-<text x="50" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Read lazy input</text>
-<path d="M227 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="264" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="278" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 02</text>
-<text x="278" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Cap pending jobs</text>
-<path d="M455 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="492" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="506" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 03</text>
-<text x="506" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Run worker pool</text>
-<path d="M683 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="720" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="734" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 04</text>
-<text x="734" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Yield in</text>
-<text x="734" y="182" fill="#f4f8ff" font-size="15" font-weight="700">input order</text>
-<text x="36" y="230" fill="#b8cbe1" font-size="13">Follow the sample input through the four stages; then try the exercise below the lab.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="826" height="153" viewBox="0 0 826 153" role="img" aria-labelledby="title desc">
+<title id="title">Bound the work, not just the workers</title><desc id="desc">Submit job, Check queue, Run unlocked, Drain + join</desc>
+<rect width="826" height="153" rx="15" fill="#0d1e30"/><g font-family="system-ui, sans-serif">
+<text x="24" y="45" fill="#f6b968" font-size="24" font-weight="bold">Bound the work, not just the workers</text>
+<rect x="24" y="74" width="175" height="56" rx="8" fill="#1d416d"/><text x="111.5" y="109" text-anchor="middle" fill="#f4fbff" font-size="16">Submit job</text><path d="M200 102h19m-5-5 5 5-5 5" fill="none" stroke="#f6b968" stroke-width="2"/><rect x="225" y="74" width="175" height="56" rx="8" fill="#26575c"/><text x="312.5" y="109" text-anchor="middle" fill="#f4fbff" font-size="16">Check queue</text><path d="M401 102h19m-5-5 5 5-5 5" fill="none" stroke="#f6b968" stroke-width="2"/><rect x="426" y="74" width="175" height="56" rx="8" fill="#4d4271"/><text x="513.5" y="109" text-anchor="middle" fill="#f4fbff" font-size="16">Run unlocked</text><path d="M602 102h19m-5-5 5 5-5 5" fill="none" stroke="#f6b968" stroke-width="2"/><rect x="627" y="74" width="175" height="56" rx="8" fill="#334c63"/><text x="714.5" y="109" text-anchor="middle" fill="#f4fbff" font-size="16">Drain + join</text></g></svg>

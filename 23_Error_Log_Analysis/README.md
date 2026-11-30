@@ -1,24 +1,27 @@
-# 23 · Log analysis: count events without loading a file
+# 23 · Streaming log analysis
 
-![The analyzer streams bounded records, validates event shape, counts known codes and reports rejected lines.](lab/flow.svg)
+![Read bounded records, reject malformed lines, then count known service outcomes](lab/flow.svg)
 
-Flow: Read bounded line | Skip invalid records | Count known codes | Return summary
+A single broken record should not block troubleshooting. The analyzer counts known events without retaining previous lines and drains an oversized line before continuing. The TSV input matches [chapter 22](../22_Error_Log_Generation/).
 
-**What you learn.** A log summary should operate on one record at a time. This starter analyzer counts a fixed vocabulary of structured JSON events and reports rejected records without failing the entire run. Use it on a saved log, such as output from [lesson 22](../22_Error_Log_Generation/), to get an incident overview.
-
-## Run from this folder
+## Run from this chapter
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-Expected demo: `{"counts": {"sample_ok": 1, "sample_timeout": 1}, "invalid": 1}`.
+Expected demo: `ok=1 timeout=1 failed=0 rejected=1`. After building, `./lab/build/demo /path/to/your-synthetic.tsv` reads a local file. Try `make -C lab run-05_error_ratio` ahead of connecting a real alert.
 
-## Copy into a project
+| Entry | Example | Why it matters |
+|---|---|---|
+| 01 | [Summarize a bounded log stream](lab/demo.c) | Process terminal partial lines and recover after a malformed record |
+| 02 | [Raise a threshold event](lab/examples/02_alert_threshold.c) | Convert counts into an explicit alert rule |
+| 03 | [Gate on data quality](lab/examples/03_data_quality_gate.c) | Distinguish missing valid data from healthy service |
+| 04 | [Measure interval deltas](lab/examples/04_interval_delta.c) | Notice counter resets instead of silently underflowing |
+| 05 | [Calculate an error fraction](lab/examples/05_error_ratio.c) | Check the denominator and preserve a separate rejected-data metric |
 
-Copy `lab/block.py` after reviewing the repository licence. Open a saved local file in binary mode and pass the stream to `summarize(source, max_line_bytes=4096)`. The returned `Summary` contains per-event counts and the rejected-record count. An overlong record is drained in fixed-size chunks and contributes one rejection. Bad byte limits raise `ValueError`; failures reading the stream propagate.
+Copy `lab/block.h` and `lab/block.c`; give `log_summarize` a blocking binary stream. It returns `0` and fills the output counts, or returns an errno-style error and leaves the output untouched. Each record is bounded at 95 bytes before newline. A record with embedded NUL is rejected.
 
-**Limits.** The line length includes the newline, if present. Timestamp and source must be strings, but this demo is not a full semantic validator and does not parse time windows. It assumes a normal blocking binary file and scans it to EOF; add whole-file size or elapsed-time caps if operators provide untrusted inputs.
+**Limits:** The base analyzer checks timestamp shape, not calendar semantics or online time windows. Add file size limits if users can provide arbitrary streams, and monitor malformed lines independently so a large rejected fraction does not hide outage signals.
 
-**Try it.** Write a test with a record exactly at the byte limit, followed by one just over it and a valid final record. Confirm only the oversized record is rejected.
+**Try it:** Generate two invalid lines followed by a correct line. Verify alert quality is judged separately from service success rate.

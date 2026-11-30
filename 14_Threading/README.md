@@ -1,28 +1,31 @@
-# 14 · Threading: own the worker lifecycle
+# 14 · Threading: explicit worker startup and shutdown
 
-![The owner starts a worker, sends it a cooperative stop signal, and joins it](lab/flow.svg)
+![The owner creates a worker, requests a cooperative stop, joins and obtains the job result](lab/flow.svg)
 
-Flow: Start owner worker | Run job | Signal stop | Join and inspect
-
-A thread can wait on I/O while the main thread remains responsive. This lesson manages **one** non-daemon worker; the owner observes failure rather than letting the worker disappear. A threading event is a shared flag with a wait operation, not a force-stop mechanism.
-
-**Use this for:** a single polling loop, periodic file scan, or blocking adapter with a documented I/O timeout. For a batch of independent jobs, use the next chapter's bounded pool instead.
-
-## Run it
-
-From this folder with Python 3.10+:
+A POSIX thread lets one job keep running while the caller performs other work. This example manages **one** joinable worker; its job polls a C atomic stop flag. A request signals intent: it does not force the worker to stop.
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-The demo prints `worker ready` and then `worker stopped`. That order is coordinated by an event, not by sleeps.
+From this folder, expect `worker joined: 7`. The job returns a separate result from the POSIX thread operations. No hardware is needed.
 
 ## Copy and adapt
 
-Copy `lab/block.py` and the tests. Give `StopWorker(job)` a function taking the stop event. One owner calls `start()` once, `request_stop()` when needed, then `join(timeout)`. A false join means the worker is still alive, not that it was cancelled. A crashed job raises `WorkerFailed` on join with the original cause attached. Restarting or joining before startup raises `RuntimeError`.
+Copy `lab/block.h` and `lab/block.c`; link with `-pthread`. Zero-initialize the worker, then let one owner serialize lifecycle operations. A valid start returns 0; an already-running start returns `EBUSY`. The same object can be started again after a successful join. Keep its address and callback context stable through join. A worker callback reads the flag with `atomic_load_explicit(stop, memory_order_relaxed)`; that is enough for the flag only, not to publish unrelated state. `stop_worker_join` blocks and copies the job result only on success.
 
-Make waits interruptible with `stop.wait(period)`; set a real timeout on every hardware or I/O call so the thread can check the event again. This helper cannot kill hung native code and does not synchronize your application state. Do not use the daemon flag to hide missing cleanup.
+Give real I/O a timeout or a wake-up FD. Do not use `pthread_cancel` or `pthread_exit` with this example, or join from the worker itself. A callback that does not return can block shutdown indefinitely. For an MCU/RTOS, map the lifecycle to native task notifications rather than using this POSIX code.
 
-**Try it:** make the job raise and inspect `WorkerFailed.__cause__`. Then replace a fixed periodic sleep with an interruptible event wait.
+**Try it:** make the job return a negative application error and verify that join itself still succeeds.
+
+## Five runnable examples
+
+Run them all from this folder with `make -C lab demo examples test`. The short demonstrations use assertions to check known outcomes; they are not drop-in service loops. Keep assertions enabled when running them. When adapting a demonstration, handle runtime errors explicitly.
+
+| # | Entry | Industry pattern |
+|---|---|---|
+| 1 | [Joinable worker](lab/demo.c) | Signal cooperative stop, join, and read the independent job result. |
+| 2 | [Wake on stop](lab/examples/02_wake_on_stop.c) | Use a condition-variable predicate; demonstrates no lost notification if stop comes early. |
+| 3 | [Thread-local sequence](lab/examples/03_thread_local_state.c) | Give each thread private scratch state; do not use it as a global ordering source. |
+| 4 | [Periodic deadlines](lab/examples/04_periodic_deadline.c) | Normalize a nanosecond carry and use absolute monotonic wakeups; real products need a missed-deadline policy. |
+| 5 | [One-slot mailbox](lab/examples/05_one_slot_mailbox.c) | Make ownership explicit: full rejects overwrite and one consumer reads under a mutex. |

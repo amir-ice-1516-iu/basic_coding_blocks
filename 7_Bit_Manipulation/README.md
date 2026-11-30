@@ -1,31 +1,34 @@
-# 07 · Bit manipulation: update one register field
+# 07 · Bit manipulation: change one packed field
 
-![Block diagram for masking, validating and decoding a 16-bit field](lab/flow.svg)
+![Validate, mask and decode a 16-bit snapshot](lab/flow.svg)
 
-Flow: Read snapshot | Validate width | Clear and insert | Decode field
+A software register image or protocol word often packs multiple values together. Clear just the field you intend to change, then insert the new value without disturbing other bits.
 
-Device settings and wire protocols often pack several values into one word. This lab shows how to update one field while preserving every neighboring bit. Treat the word as a **snapshot**: the example does not access a physical register.
-
-## Run it
-
-From this folder (Python 3.10+; no packages or board):
+## Run it (Linux or WSL, C11 compiler and Make)
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-Expected demo:
-
-```text
-Snapshot: 0xA50F -> 0xA55F
-Decoded rate: 5
-```
+Expect `0xA50F -> 0xA55F (rate 5)`. Tests exercise every valid position and width with a range of values, check preservation of neighbors, and reject impossible fields.
 
 ## Copy and adapt
 
-Copy [lab/block.py](lab/block.py) and its tests. Define `Field(shift, width)` from the interface specification, then call `extract(word, field)` or `insert(word, field, value)`. A field is numbered from the least significant bit; `Field(4, 3)` therefore occupies bits 6:4. Its mask is `0x0070`: clear those bits, shift the replacement into position, then OR. Invalid field layout, non-integer inputs, and over-wide values raise `ValueError`; no silent truncation.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c) into your project, compile the C file, and include the header. `cb_field_get(word, shift, width, &value)` masks a field and moves it down to bit zero. `cb_field_set(word, shift, width, value, &updated)` replaces the field. Both return `false` for invalid bounds or an absent output; an over-wide replacement is rejected rather than truncated. Failure never alters the output. A width of 16 is supported at shift zero because internal calculations use 32-bit words.
 
-**Integrate carefully:** Byte order is a separate decoding step. On real MMIO, do not reuse a generic read-modify-write sequence for write-one-to-clear registers, self-clearing flags, or registers shared with an interrupt. Use the silicon vendor's documented access method and synchronization. The [Embedded C Field Kit wire helpers](../embedded-kit/firmware/wire_bytes.h) cover portable byte decoding on a target.
+**Integration limits:** This is integer math, not MMIO. Never apply a generic read-modify-write to a write-one-to-clear register or a register shared with an ISR without checking the hardware access contract. Decode byte order before accessing fields; avoid implementation-dependent C bitfields for wire data.
 
-**Try it:** Set bit 15 without touching bits 14:0. Add a test for a value that doesn't fit and explain why the rejection happens before any write.
+**Try it:** Toggle bit 15 through the field API and show in a test that all lower bits survived.
+
+## Five C entries
+
+Run the four extra entries with `make -C lab examples`. Each executable performs
+its own checks and returns nonzero on a failed check.
+
+| Entry | Industry use and guardrail |
+| --- | --- |
+| 01 · [Packed field read/write](lab/demo.c) | Apply shift/mask pairs to a software snapshot. Keep hardware register policy separate. |
+| 02 · [Flag masks](lab/examples/02_flag_masks.c) | Set, clear, or test noncontiguous flags. Clearing wins on overlap; preserve unrelated bits. |
+| 03 · [Wire byte order](lab/examples/03_wire_endian.c) | Encode/decode a big-endian 16-bit field; reject short input/output. Portable even on unaligned buffers. |
+| 04 · [Signed packed value](lab/examples/04_signed_field.c) | Decode a 12-bit two’s-complement value without a signed right shift or out-of-range cast. |
+| 05 · [CRC-8/SMBus](lab/examples/05_crc8.c) | Use the protocol’s variant and a check vector. Detects accidental corruption, not authenticity. |

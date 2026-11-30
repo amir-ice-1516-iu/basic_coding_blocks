@@ -1,31 +1,34 @@
-# 09 · Time complexity: find a telemetry time window
+# 09 · Time complexity: use binary search for a time window
 
-![Block diagram for preprocessing samples and finding an interval with binary search](lab/flow.svg)
+![Validate a sorted snapshot and use two lower-bound searches](lab/flow.svg)
 
-Flow: Sort samples once | Index timestamps | Bisect both bounds | Yield matching rows
+Repeatedly scanning an entire timestamp snapshot wastes time when you already have sorted data. Two binary searches identify the span of array indexes you want, then you only visit the matching rows.
 
-If a tool queries a frozen telemetry snapshot repeatedly, scanning every row on every request does more work than needed. Sort once, use two binary searches to find the matching indexes, and yield just those entries.
-
-## Run it
-
-From this folder (Python 3.10+):
+## Run it (Linux or WSL, C11 compiler and Make)
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-Expected: `Window [150, 300):` and then `200 ms: 19.6`. The sample at 300 is not returned because the stop boundary is exclusive.
+The demo prints `200 ms: 19` and `200 ms: 20`. The stop timestamp 300 is excluded, and equal timestamps are preserved.
 
 ## Copy and adapt
 
-Copy [lab/block.py](lab/block.py). Pass one device's immutable records into `SampleIndex(iterable)`, then iterate `index.range(start_ms, stop_ms)`. Times are nonnegative integer milliseconds in one consistent epoch. Nonfinite values, duplicate timestamps within that device, and reversed windows raise `ValueError`. Empty windows are valid. To handle higher-resolution timestamps, change the units consistently; if events can share a time, use a composite key or grouped values instead of silently dropping records.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c). Initialize a `cb_time_index` with a non-decreasing array of `cb_sample` values; `cb_index_init()` rejects unsorted input in O(n). It borrows the array without copying. `cb_index_range()` returns a half-open span of indexes in O(log n); reading its k rows takes O(k). Results are empty when the interval cannot match anything, and `false` indicates a reversed interval or invalid argument. An empty index may use a null array.
 
-| Strategy | Preparation | One window with k matches |
-| --- | --- | --- |
-| Scan existing rows | None | O(n) |
-| Sort + binary search | O(n log n) | O(log n + k) |
+**Integration limits:** Callers must supply real storage for the given length. Keep the array alive and unchanged; do not update it from another thread during queries. The code does not sort or lock, and the O(n) validation may outweigh the search savings for one-time queries. Times must share a consistent unit and epoch.
 
-**Limits:** The snapshot uses O(n) memory and is not built incrementally. A one-off scan is often better; a long-running ingest service may need an indexed database or periodically replaced snapshot. This lab asserts correctness, not target runtime.
+**Try it:** Add a sample at the start boundary and confirm it appears in an inclusive-start window but not in an empty one.
 
-**Try it:** Change the interval to include the final sample, then use the naive-scan test to confirm your boundary rule across several windows.
+## Five C entries
+
+Run the four extra entries with `make -C lab examples`. Each executable performs
+its own checks and returns nonzero on a failed check.
+
+| Entry | Industry use and guardrail |
+| --- | --- |
+| 01 · [Timestamp range index](lab/demo.c) | Compare one-time sorted-array validation versus repeated binary queries. |
+| 02 · [Linear merge](lab/examples/02_sorted_merge.c) | Merge two sorted non-overlapping input/output arrays in one pass; preserve equal entries. |
+| 03 · [Direct lookup table](lab/examples/03_direct_lookup.c) | Map a bounded dense ID range to descriptors in constant time. Sparse ranges favor a different structure. |
+| 04 · [Prefix range totals](lab/examples/04_prefix_totals.c) | Precompute totals once and query with subtraction. Protect sum and difference against overflow for larger datasets. |
+| 05 · [Fixed-bucket histogram](lab/examples/05_histogram.c) | Count status codes with one pass and fixed storage, including an invalid bucket. |

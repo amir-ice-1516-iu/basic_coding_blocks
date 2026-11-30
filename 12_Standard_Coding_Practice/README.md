@@ -1,28 +1,34 @@
 # 12 · Coding practice: separate decisions from I/O
 
-![Block diagram for a validated, testable sensor decision and injected side effect](lab/flow.svg)
+![Evaluate validated sensor data before calling an injected I/O adapter](lab/flow.svg)
 
-Flow: Validate units | Evaluate rules | Select verdict | Emit if actionable
+Build a pure, deterministic decision function and put side effects at the edge. You can then test exact boundaries with synthetic samples without a sensor, clock, network or test double for every dependency.
 
-This is a **functional core, imperative shell** pattern. Pass explicit data to a pure decision function, then let the calling layer decide what to do. Engineers can test thresholds without waiting for a real sensor or sending a real message.
-
-## Run it
-
-From this folder (Python 3.10+):
+## Run it (Linux or WSL, C11 compiler and Make)
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-Expected, one per line: `no-action`, `alert`, `review`.
+Expected lines: `no-action`, `alert`, `review`. The last hot measurement is stale, so it asks for review instead of claiming a current temperature alarm.
 
 ## Copy and adapt
 
-Copy [lab/block.py](lab/block.py) and keep its regression tests. Create `Policy(max_data_age_ms, high_milli_c)` and pass `Reading(age_ms, milli_c)` to `evaluate()`. Invalid units/ranges raise `ValueError` during construction. A stale sample takes precedence over a temperature alarm, so an old hot measurement produces `review`, not a current alarm. The time and temperature boundary behavior is explicit in the tests.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c). Use `cb_evaluate(reading, policy)` for a pure decision. Temperatures are integer milli-Celsius and age is milliseconds. A stale reading takes priority over temperature. Invalid limits or readings return `CB_BAD_INPUT`. `cb_evaluate_and_emit()` calls a supplied callback once for an actionable result; a failed callback is reported explicitly, and the product decides whether to retry. The test injects a recording callback instead of sending anything.
 
-Supply `emit=` only at the edge, for example a queue adapter. Keep the function free of global configuration, import-time I/O, network calls, and sleep. `evaluate_and_report()` calls the adapter at most once for **that invocation**; it does not promise once-only delivery across repeated readings or crashes. Adapter errors propagate rather than disappearing.
+**Integration limits:** Compute age from a monotonic clock. This block has no hysteresis, delivery durability, repeat suppression, or process safety guarantees. Retry or duplicate handling belongs in the application layer; do not use a demo as an independent safety control.
 
-**Limits:** This lab has no hysteresis, deduplication, sensor trust, or safety certification. Use a monotonic time source to calculate age; do not wire it directly to machinery or staff safety alarms.
+**Try it:** Add a low-battery review rule and a test for what happens when battery and temperature are both out of range.
 
-**Try it:** Add a low-battery verdict and test what happens when both thresholds would trigger. Document which verdict wins and why.
+## Five C entries
+
+Run the four extra entries with `make -C lab examples`. Each executable performs
+its own checks and returns nonzero on a failed check.
+
+| Entry | Industry use and guardrail |
+| --- | --- |
+| 01 · [Pure decisions and injected output](lab/demo.c) | Test sensor policy with deterministic examples before connecting a real adapter. |
+| 02 · [Compile-time contract](lab/examples/02_compile_time_contract.c) | Make wire-layout assumptions fail at build time rather than silently changing a protocol. |
+| 03 · [Explicit state machine](lab/examples/03_state_transition.c) | Use a closed transition table so unrecognized actions do not mutate state. |
+| 04 · [Explicit resource ownership](lab/examples/04_resource_owner.c) | Make cleanup safe to call repeatedly by clearing ownership before the release callback. |
+| 05 · [Versioned payload](lab/examples/05_versioned_payload.c) | Check the protocol version and bounds before assigning a parsed structure. |

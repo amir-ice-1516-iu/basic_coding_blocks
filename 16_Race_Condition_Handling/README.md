@@ -1,30 +1,31 @@
-# 16 · Race conditions: lock the check and the update together
+# 16 · Race conditions: make check-and-update atomic
 
-![Contending workers share one lock around the stock check and decrement](lab/flow.svg)
+![A mutex covers both the capacity check and the decrement](lab/flow.svg)
 
-Flow: Request units | Take stock lock | Check and subtract | Release stock lock
-
-![Animated walkthrough of race-condition locking](lab/walkthrough.gif)
-
-Two workers can both see one free item before either subtracts it. That is a race in “check, then act,” even if individual operations appear atomic. Here `Stock.reserve` holds the same lock for both steps, treating them as one decision.
-
-**Use this for:** in-process quotas or resource reservation when several threads share one object. Do not hold this lock while making slow I/O calls or calling unknown application code.
-
-## Run it
-
-From this folder with Python 3.10+:
+Two callers can observe a free resource before either reserves it. Guard the **check and update together**, not just the decrement. `stock_take` holds one mutex over the whole decision.
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-The demo prints `accepted=2 remaining=0`. The test makes eight workers reach the reservation together with a barrier. Which workers win is unspecified.
+From this folder, expect `accepted=2 remaining=0`. The test releases eight threads into a contested reservation and checks that stock never goes below zero.
 
 ## Copy and adapt
 
-Copy `lab/block.py` and the tests. `Stock(available)` accepts a nonnegative integer. `reserve(units)` requires a positive integer; malformed inputs raise `ValueError`. It returns false with no state change when capacity is insufficient. `remaining` is a snapshot, not a promise that a later reservation succeeds; never replace `reserve` with a separate read and write.
+Copy `lab/block.h` and `lab/block.c`; link `-pthread`. After successful `stock_init`, share exactly one object by reference. `stock_take(n)` returns status 0 with `accepted=false` on insufficient stock, not an application error. Zero units is invalid. `stock_remaining` is only a snapshot: never check it separately as a substitute for `stock_take`. When every caller has stopped, destroy the mutex. A live mutex cannot be copied or used across processes with these defaults.
 
-This lock only protects threads sharing **this instance**. It is neither durable nor a multi-process lock, and it does not guarantee fairness. For multiple workers on different processes or hosts, use a database transaction or another storage layer with atomic conditions. Do not try to fix a race with sleeps or the GIL.
+The operation does no I/O under lock. For multiple hosts or persisted inventory, use a storage transaction with a conditional update. An ISR cannot take this ordinary POSIX mutex. Do not sign off on a synchronization design from one stress test alone.
 
-**Try it:** start with 13 units and ask eight workers to reserve three each. Predict the accepted count and remainder before running the test.
+**Try it:** with 13 units and eight requests of three units, predict how many win and how many units remain.
+
+## Five runnable examples
+
+Run them all from this folder with `make -C lab demo examples test`. The short demonstrations use assertions to check known outcomes; they are not drop-in service loops. Keep assertions enabled when running them. When adapting a demonstration, handle runtime errors explicitly.
+
+| # | Entry | Industry pattern |
+|---|---|---|
+| 1 | [Atomic reservation](lab/demo.c) | Hold one lock across check and update; verify contending reservations in tests. |
+| 2 | [Consistent snapshot](lab/examples/02_consistent_snapshot.c) | Copy correlated fields under one lock so readers do not mix revisions. |
+| 3 | [Global lock order](lab/examples/03_lock_order.c) | Acquire two locks in one order even when the business direction reverses. |
+| 4 | [Atomic maximum](lab/examples/04_atomic_max.c) | Use compare-and-exchange for one independent metric; relaxed ordering does not publish other data. |
+| 5 | [Try-lock deferral](lab/examples/05_trylock_defer.c) | Keep the old cached value when a noncritical read would block. |

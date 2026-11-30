@@ -1,27 +1,29 @@
-# 32 · PyQt5: model/view for telemetry
+# PyQt5 telemetry table with a C snapshot core
 
-![A bounded telemetry snapshot is validated, formatted, and exposed to a table](lab/flow.svg)
+Give a telemetry table one set of native rules for display status and ownership. [PyQt5 binds Qt5 to Python](https://www.riverbankcomputing.com/software/pyqt/intro); the runnable examples here are C cores for an adapter, not a C implementation of PyQt5.
 
-Flow: Read snapshot | Bound and validate | Format rows | Render table
+![PyQt5 telemetry table with a C snapshot core flow](lab/flow.svg)
 
-Use a table model instead of wiring presentation code straight to a live device.
-Treat a missing reading as missing, not zero. The deterministic projection is
-independent of Qt and can be tested without a window.
+## Try it
+
+From this folder on Linux or WSL:
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-Expect `pump-A | 18.50 | Alarm` and `pump-B | — | No data`. Copy
-`lab/block.py` and supply an iterable of `Reading(sensor, value, alarm)`.
-`table_rows` returns immutable display rows sorted by sensor name; invalid
-names, duplicates, non-finite numbers, and over-budget snapshots are rejected.
+| Entry | Learn by running |
+| --- | --- |
+| 1. [demo.c](lab/demo.c) | Classify a row by temperature with independent invalid and bounds errors. |
+| 2. [02_format_temperature.c](lab/examples/02_format_temperature.c) | Format milli-Celsius into bounded display storage without losing numeric sort order. |
+| 3. [03_model_changed.c](lab/examples/03_model_changed.c) | Find the inclusive dirty-row interval for `dataChanged` when row count is unchanged. |
+| 4. [04_stale_role.c](lab/examples/04_stale_role.c) | Expose data freshness separately from measurement severity. |
+| 5. [05_owned_snapshot.c](lab/examples/05_owned_snapshot.c) | Copy a bounded snapshot before a producer reuses its buffer. |
 
-Optional: with PyQt5 installed in a dedicated environment and a display, run
-`python lab/gui.py`. The adapter uses `QAbstractTableModel` and shows a
-read-only synthetic snapshot. The optional Qt runtime was not tested here.
-For deployment, validate framework licensing, units, freshness and alarm
-semantics. Send GUI updates to the GUI thread; do not block it with device I/O.
+## Reuse it
 
-**Try it:** add a real numeric zero and verify that it is not rendered as missing.
+Copy `lab/block.h` and `lab/block.c` together. Example-specific functions are small enough to extract, but review their assumptions and bring along the matching tests.
+
+Run `make -C lab shared` for the Linux shared library. Bind `telemetry_status_at(const int32_t *, size_t, size_t)` as C `int` returning a status; preserve the input array through the call. Copy while the producer guarantees a stable source, then hand off on the GUI thread. Use the model’s proper insert/remove/reset protocol instead of `dataChanged` if the shape changes. The test does not instantiate Qt.
+
+**Exercise:** Add a severity band or hysteresis to avoid visual flicker near 85 °C. Write the transition tests first.

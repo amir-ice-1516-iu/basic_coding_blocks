@@ -1,22 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="950" height="250" viewBox="0 0 950 250" role="img" aria-label="Read two entries → Validate fields → Check ordering → Show safe result">
-<title>Topic 31 · operating flow</title><desc>Read two entries → Validate fields → Check ordering → Show safe result</desc>
-<rect width="950" height="250" rx="18" fill="#0c172b"/>
-<g font-family="DejaVu Sans, system-ui, sans-serif">
-<text x="36" y="39" fill="#7ef0d6" font-size="16" font-weight="700" letter-spacing="2">BASIC CODING BLOCKS  ·  LAB 31</text>
-<text x="36" y="78" fill="#f4f8ff" font-size="29" font-weight="700">How this block works</text>
-<rect x="36" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="50" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 01</text>
-<text x="50" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Read two entries</text>
-<path d="M227 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="264" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="278" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 02</text>
-<text x="278" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Validate fields</text>
-<path d="M455 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="492" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="506" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 03</text>
-<text x="506" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Check ordering</text>
-<path d="M683 146h30m-7-5 7 5-7 5" stroke="#7ef0d6" fill="none" stroke-width="2"/>
-<rect x="720" y="104" width="191" height="102" rx="12" fill="#172b48" stroke="#46668a"/>
-<text x="734" y="132" fill="#7ef0d6" font-size="12" font-weight="700" letter-spacing="1">STEP 04</text>
-<text x="734" y="162" fill="#f4f8ff" font-size="15" font-weight="700">Show safe result</text>
-<text x="36" y="230" fill="#b8cbe1" font-size="13">Follow the sample input through the four stages; then try the exercise below the lab.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="245" viewBox="0 0 900 245" role="img" aria-labelledby="title desc">
+<title id="title">Tkinter settings validation with a C core</title><desc id="desc">Tk form: User edits draft; then Native C validator: Parse, range-check; then UI thread: Commit or explain.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#64d8cb"/></marker></defs>
+<rect width="900" height="245" rx="18" fill="#0b1929"/>
+<text x="31" y="41" fill="#58dbd0" font-family="sans-serif" font-size="14" font-weight="bold" letter-spacing="2">C FIELD NOTES / 31</text>
+<text x="31" y="81" fill="#f0f6ff" font-family="sans-serif" font-size="30" font-weight="bold">Tkinter settings validation with a C core</text>
+<path d="M 283 155 h 28 M 576 155 h 28" fill="none" stroke="#64d8cb" stroke-width="3" marker-end="url(#a)"/>
+<g transform="translate(32,111)" font-family="sans-serif"><rect width="248" height="89" rx="11" fill="#172d44" stroke="#3a607c"/><text x="18" y="35" font-size="20" fill="#e4f5ff" font-weight="bold">Tk form</text><text x="18" y="62" font-size="15" fill="#adc7dc">User edits draft</text></g>
+<g transform="translate(325,111)" font-family="sans-serif"><rect width="248" height="89" rx="11" fill="#172d44" stroke="#3a607c"/><text x="18" y="35" font-size="20" fill="#e4f5ff" font-weight="bold">Native C validator</text><text x="18" y="62" font-size="15" fill="#adc7dc">Parse, range-check</text></g>
+<g transform="translate(618,111)" font-family="sans-serif"><rect width="248" height="89" rx="11" fill="#172d44" stroke="#3a607c"/><text x="18" y="35" font-size="20" fill="#e4f5ff" font-weight="bold">UI thread</text><text x="18" y="62" font-size="15" fill="#adc7dc">Commit or explain</text></g>
+</svg>

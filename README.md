@@ -1,16 +1,22 @@
 # Basic Coding Blocks
 
 A learn-by-doing collection for Python and embedded-adjacent development.
-Start with the small, tested modules below. The older numbered directories
-are a study archive, not part of the tested toolkit.
-
-## 33 numbered lessons
-
-Work through the [numbered learning track](docs/numbered-learning-track.md) one folder at a time. Every topic has a runnable demo, tests, a diagram, and a short exercise. Use only the curated `lab/` files for this track; the older material beside them is not part of the test suite.
+Start with the small, tested modules below. The numbered folders now include a C learning track; older files outside
+each `lab/` are still a study archive.
 
 ## Embedded C Field Kit
 
 New to firmware or Embedded Linux? Start with the [Embedded C Field Kit](embedded-kit/README.md): six reusable C blocks, a hardware-free demo and tests, and step-by-step visual guides.
+
+## Numbered C learning track
+
+[Browse all 33 chapters](docs/numbered-c-learning-track.md) for five
+runnable C examples per folder, beginner explanations, diagrams and
+tests. From the repository root on Linux or WSL:
+
+```sh
+sh tools/run_numbered_c_labs.sh 1
+```
 
 ## Run your first example
 

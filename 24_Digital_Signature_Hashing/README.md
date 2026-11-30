@@ -1,43 +1,29 @@
-# 24 · Hashes, shared-key authentication and signatures
+# 24 · SHA-256, HMAC, and digital signatures
 
-![The program hashes a local byte stream or checks the authentication tag of an exact message.](lab/flow.svg)
+![An artifact is hashed or verified against a separately trusted digest or public key](lab/flow.svg)
 
-Flow: Read exact bytes | Hash or compute MAC | Compare trusted tag | Accept or reject
+A digest identifies bytes, not who authorized them. With a digital signature, a verifier can hold the **public** key without the power to sign updates. HMAC uses a **shared secret**: either side can compute valid tags. Pick the mechanism based on which parties you trust to sign.
 
-**What you learn.** SHA-256 identifies bytes by digest, but only detects substitution when the reference digest comes from a trusted channel. HMAC adds a shared secret: participants that can verify can also create valid tags. A **digital signature** instead uses a private signing key and a public verification key. This distinction matters for firmware updates: a verifier can hold a public key without being able to sign updates.
+## Run from this chapter
 
-## Run from this folder
-
-```sh
-python lab/block.py
-python -m unittest discover -s lab -v
-```
-
-The offline demo prints the SHA-256 of `abc`, then `valid tag: True` and `tampered: False`.
-
-## Copy into a project
-
-Copy `lab/block.py` after reviewing the repository licence. `sha256_hex(source)` hashes from the binary stream's current position to EOF in chunks. `tag_hex(key, payload)` authenticates exact bytes, with a fixed protocol prefix; `tag_matches` verifies using a constant-time comparison of the tags and rejects malformed hex. The demo key is public test data. A real integration needs independently generated and managed keys, not a key committed in source. A short key raises `ValueError`.
-
-**Limits.** HMAC is not a signature or encryption and does not stop replay. Authenticate a well-defined version, record ID or counter with the data and enforce its replay policy. Use a maintained signing library/tool and a trusted distribution path for verification keys. For updates, also enforce version and rollback rules; verifying bytes alone is not approval to install them.
-
-## Optional: see a real signature verify
-
-This offline exercise needs OpenSSL 3 and a POSIX shell. It uses only throwaway files and a test key in a temporary directory; do not use this as a production key-management workflow.
+Install OpenSSL 3 development files (`libssl-dev` on Debian/Ubuntu) if missing.
 
 ```sh
-(
-  set -eu
-  umask 077
-  temp_dir="$(mktemp -d)"
-  trap 'rm -rf "$temp_dir"' EXIT
-  cd "$temp_dir"
-  printf '%s' 'synthetic firmware manifest' > manifest.txt
-  openssl genpkey -algorithm ED25519 -out test-only-private.pem
-  openssl pkey -in test-only-private.pem -pubout -out test-public.pem
-  openssl pkeyutl -sign -inkey test-only-private.pem -rawin -in manifest.txt -out manifest.sig
-  openssl pkeyutl -verify -pubin -inkey test-public.pem -rawin -in manifest.txt -sigfile manifest.sig
-)
+make -C lab demo test examples
 ```
 
-**Try it.** Save the signature, append a character to the manifest, and rerun only the verification command. Verification should now fail.
+The demo verifies a public [RFC 8032 §7.1](https://www.rfc-editor.org/rfc/rfc8032.html#section-7.1) Ed25519 test vector and rejects replacing its message. Run `make -C lab run-05_shared_key_auth` to compare with HMAC.
+
+| Entry | Example | Why it matters |
+|---|---|---|
+| 01 | [Verify an Ed25519 signature](lab/demo.c) | Fail closed if a signature doesn't match the exact bytes and trust anchor |
+| 02 | [Hash binary data incrementally](lab/examples/02_hash_binary_stream.c) | Include embedded zeros and handle images bigger than one buffer |
+| 03 | [Check a pinned SHA-256 digest](lab/examples/03_pinned_checksum.c) | Detect mismatches against an independently trusted reference |
+| 04 | [Print a raw public-key fingerprint](lab/examples/04_public_key_fingerprint.c) | Specify the key encoding and algorithm explicitly to avoid mismatching representations |
+| 05 | [Verify HMAC-SHA-256](lab/examples/05_shared_key_auth.c) | Authenticate between shared-key peers without inventing a crypto primitive |
+
+Copy `lab/block.h` and `lab/block.c`, link `-lcrypto`, and supply an authenticated public key of exactly 32 raw bytes for Ed25519. `ed25519_verify` returns 1 for valid, 0 for invalid, and −1 for misuse or library failure. Accept only 1. `sha256_stream` reads from the current file position; `sha256_bytes` hashes exact input length, including NUL if provided.
+
+**Limits:** A checksum downloaded next to an artifact from the same untrusted source does not authenticate it. Public examples contain no trusted production keys; don't reuse demo data or the fixed HMAC key. Verification is one stage, not a complete update system. Design key rollout, authorized versions, replay and rollback policies, and verify exactly the bytes you consume. Use a maintained library rather than implementing cryptography from scratch.
+
+**Try it:** Flip a signature byte, then verify with a different key. Both must fail.

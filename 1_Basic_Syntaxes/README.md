@@ -1,40 +1,43 @@
-# 01 · Validate configuration at the boundary
+# 01 · Checked configuration in C
 
-![A decoded configuration goes through name and value checks before becoming a typed runtime configuration](lab/flow.svg)
+![Inputs pass through range checks before the code converts units and commits a typed configuration.](lab/flow.svg)
 
-Flow: Raw settings | Check field names | Validate values | Frozen config
+A board service may load a polling period and batch size from a config file.
+This lab shows how to turn input numbers into a small, typed runtime contract
+using a struct, named limits, conditionals, and a checked unit conversion.
 
-A gateway often starts with a JSON object from disk. Decode it once, validate
-every input at the boundary, and hand the rest of the program a typed object.
-This lab uses constants, branching, a dictionary, and a frozen dataclass to
-make that hand-off explicit.
+From this chapter, run `make -C lab demo test examples` with a C11 compiler and Make.
+Expected demo: **period_us=250000, batch_size=8, enabled=yes**.
 
-**Run from this folder** (Python 3.10+, standard library):
+## Five industry patterns to run
 
-```sh
-python lab/block.py
-python -m unittest discover -s lab -v
-```
+Run the primary demo with `make -C lab demo` and all four additional
+examples with `make -C lab examples`. Each checks its expected result.
 
-Expected demo: `Poll every 250 ms; batch size 8`.
+1. **[Checked configuration](lab/demo.c)**: Validate types and ranges before storing the live polling configuration.
+2. **[Checked unsigned addition](lab/examples/02_checked_add.c)**: Reject overflow before adding counters; preserve the result on failure.
+3. **[Enum state transitions](lab/examples/03_enum_state.c)**: Keep permitted events explicit and require acknowledgement after a fault.
+4. **[Signed ADC conversion](lab/examples/04_signed_sensor_units.c)**: Decode a 12-bit signed sample without an implementation-defined cast.
+5. **[Bounded channel index](lab/examples/05_bounded_index.c)**: Check an index before looking up an ADC channel.
 
-## Copy and adapt
+## Copy into a project
 
-Copy [block.py](lab/block.py) under a descriptive name like `poll_config.py`.
-Pass the decoded object to `parse_config(raw)`; it returns a `PollConfig`.
-Specify `period_ms` (10–60,000). Optional `batch_size` is 1–256 and defaults
-to 8; optional `enabled` must be a Boolean and defaults to true.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c), include the header,
+and compile the source alongside your caller. Rename both files together if
+your project already uses these generic names. Call
+`cb_poll_config_init(&config, period_ms, batch_size, enabled)` after parsing
+the raw values. Period is 10–60,000 ms, batch size is 1–256, and enabled must
+be exactly 0 or 1.
 
-A typo, wrong shape, missing required field, or out-of-range value raises
-`ValueError`. `True` is not accepted as a period, even though Python treats
-`bool` as a subclass of `int`. Do not silently guess an alternative
-configuration. Catch the validation error at startup and avoid enabling the
-device until the operator corrects it.
+The function checks before narrowing or multiplying. On false, the output
+is unchanged; choose a safe startup state rather than enabling polling with
+guessed values. Tests exercise both ends of the range, an oversized input,
+a bad enabled value, and unchanged output on failure.
 
-**Boundary:** This validates values, not the source file or its trustworthiness.
-Choose bounds that make sense for your target's sampling and queue budget.
+**Limit:** It doesn't parse a file, authenticate settings, or guarantee your
+board can service the chosen period. Update the bounds for the real scheduler.
 
-**Try it:** Add `jitter_ms` with a default of zero and a maximum equal to the
-period. Add tests for the default, maximum, and one invalid value.
+**Try it:** Add a jitter setting. Validate that it is nonnegative and no
+larger than the requested period before storing it.
 
-[See the tests](lab/test_block.py).
+[Runnable demo](lab/demo.c) · [Tests](lab/test_block.c)

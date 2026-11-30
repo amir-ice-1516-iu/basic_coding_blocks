@@ -1,25 +1,29 @@
-# 30 · NLP: triage operator notes
+# Rule-based triage for embedded logs
 
-![Flow from bounded notes through normalization and scoring to a routed label](lab/flow.svg)
+Use a small, deterministic text classifier when an embedded gateway emits short English messages and a neural model or external service would add unnecessary complexity. The C API accepts a buffer plus its length; no allocation or NUL terminator is required.
 
-Flow: Bound note | Normalize tokens | Score each label | Route or review
+![Rule-based triage for embedded logs flow](lab/flow.svg)
 
-Start with an explainable baseline before using an AI model to route incident text.
-Here the function returns a label only if one rule wins. A tie or unknown note is
-sent to human review, not silently forced into a category.
+## Try it
+
+From this folder on Linux or WSL:
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-Expect `network`, `power`, and `needs review`. Copy `lab/block.py` and adapt
-`RULES` to your project. `classify(note)` returns a label or `None` plus per-class
-hit counts. It rejects non-text and text above 4,096 characters. Normalization
-folds casing and width; tokens are matched as whole words; repeat hits do not
-inflate a score.
+| Entry | Learn by running |
+| --- | --- |
+| 1. [demo.c](lab/demo.c) | Tokenize by ASCII letter runs and classify by fixed severity priority. |
+| 2. [02_delimited_token.c](lab/examples/02_delimited_token.c) | Read comma-delimited tags as exact fields; distinguish `fault` from `faulty`. |
+| 3. [03_normalize_ascii.c](lab/examples/03_normalize_ascii.c) | Make a bounded, case-insensitive deduplication key. |
+| 4. [04_confusion_counts.c](lab/examples/04_confusion_counts.c) | Measure false positives and missed alerts using labeled test messages. |
+| 5. [05_structured_override.c](lab/examples/05_structured_override.c) | Prefer trusted structured event type over ambiguous free text. |
 
-**Try it:** add two labeled examples with ambiguous meanings and decide whether
-they should abstain. Test against annotated, de-identified deployment notes. This
-exercise is English-keyword triage, not semantic understanding, Bengali
-tokenization, safety classification, or an automated equipment decision.
+## Reuse it
+
+Copy `lab/block.h` and `lab/block.c` together. Example-specific functions are small enough to extract, but review their assumptions and bring along the matching tests.
+
+`triage_ascii()` runs in O(n) time with constant auxiliary storage. Keep the input bounded at the upstream receive boundary. For a real incident pipeline, structured codes take precedence; do not use free text as a safety interlock. The rule set does not understand phrases like “not overheat”, natural-language context, or Unicode.
+
+**Exercise:** Add a labeled test for `no overheat`. Decide whether to rely on an explicit status flag instead of adding another brittle keyword rule.

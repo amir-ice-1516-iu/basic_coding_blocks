@@ -1,24 +1,27 @@
-# 22 · Logging: structured events without raw payloads
+# 22 · Structured log generation
 
-![An event code selects severity and approved fields are serialized to a single JSON log line.](lab/flow.svg)
+![A fixed code selects severity and an allowlist filters fields before the writer emits a TSV event](lab/flow.svg)
 
-Flow: Choose event code | Validate safe fields | Add UTC time | Emit one JSON line
+Write predictable fields instead of arbitrary prose. Operators can then group failures by a short event code without needing credentials, raw sensor frames or personal details.
 
-**What you learn.** Structured logs use predictable keys instead of arbitrary prose so tools can count or filter events. An allowlist is safer than trying to redact secrets after accepting arbitrary strings. This module logs only an event code, a caller-approved non-secret source ID, a bounded attempt count and a UTC timestamp.
-
-## Run from this folder
+## Run from this chapter
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test examples
 ```
 
-Expected demo: one JSON line with `sample_timeout`, source `meter_sim`, attempt `2` and timestamp `2026-01-01T00:00:00Z`.
+The demo prints a UTC timestamp, `WARN`, `sample_timeout`, a non-secret source ID, and attempt `2`, separated by tabs. Run one extra with `make -C lab run-03_rate_limit`.
 
-## Copy into a project
+| Entry | Example | Why it matters |
+|---|---|---|
+| 01 | [Emit an allowlisted event](lab/demo.c) | Prohibit line injection and standardize event severity |
+| 02 | [Filter by severity at the sink](lab/examples/02_severity_filter.c) | Keep hot-path successes out of a warning-only output |
+| 03 | [Rate-limit repeated output](lab/examples/03_rate_limit.c) | Preserve useful counts without flooding storage |
+| 04 | [Rotate and reopen an output file](lab/examples/04_log_rotation.c) | Send new records to the correct file after rotation |
+| 05 | [Handle a failed log sink](lab/examples/05_sink_failure.c) | On Linux, use `/dev/full` to see a write fail without filling the disk |
 
-Copy `lab/block.py` after reviewing the repository licence. Pass your app's `logging.Logger` to `emit_event`, configure the handler for one-message-per-line output, and keep propagation/filter behavior explicit. Use a small event-code vocabulary with a separate level mapping. Bad codes, source syntax, counts and naive timestamps raise `ValueError`; no event is emitted.
+Copy `lab/block.h` and `lab/block.c`. Pass `log_write` a file stream, event enum, allowlisted source ID, attempt count and UTC timestamp. Return is `0` or an errno-style positive error. The caller owns flush, closing, log retention and what happens if writes fail. Give log producers only identifiers approved for logs; syntactic validation cannot recognize secrets hidden in legitimate-looking IDs.
 
-**Limits.** A syntactically valid source ID could still contain a secret: only pass values your application design has classified as public or appropriate for the log. There is no sink delivery guarantee, rotation, rate limiting or retention policy in this module. Avoid logging credentials, raw frames, exception bodies or personally identifiable data.
+**Limits:** An accepted buffered event is not yet on disk. Check flush/close for a final write error, and coordinate rotation with all writer processes. Use a local non-secret synthetic file to experiment.
 
-**Try it.** Add an event for a disconnected meter and test both its log level and exact JSON fields. Then pass the line to the offline analyzer in [lesson 23](../23_Error_Log_Analysis/).
+**Try it:** Pipe the output of `lab/build/demo` into a temporary file and read it with [chapter 23](../23_Error_Log_Analysis/).

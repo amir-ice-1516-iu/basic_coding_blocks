@@ -1,43 +1,52 @@
-# 02 · Keep machine output separate from diagnostics
+# 02 · Separate telemetry from diagnostics
 
-![One bounded input line is validated and sent either to data output or to diagnostic output](lab/flow.svg)
+![Read one bounded record, validate it, then route values to stdout and diagnostics to stderr.](lab/flow.svg)
 
-Flow: Read bounded line | Validate UTF-8 JSON | Write data or error | Continue stream
+![Animation of bounded input and separate output streams](lab/walkthrough.gif)
 
-A daemon or shell pipeline should be able to parse your output even when
-an input record is bad. This lab shows how to keep machine-readable output
-separate from human diagnostics, with bounded reads instead of loading an
-entire telemetry capture into memory.
+Shell pipelines need stable machine output even when a sensor log contains bad
+lines. This example normalizes newline-delimited temperature readings and
+keeps diagnostics off the data stream. It never echoes rejected source bytes.
 
-**Run from this folder** (Python 3.10+, standard library):
+From this chapter, run `make -C lab demo test examples`. The demo's stdout contains
+**21500** and **-400**. Its stderr contains **invalid reading**. To try an
+actual pipeline:
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+printf '21500\ninvalid\n-400\n' | lab/build/demo --stdin >readings.txt 2>errors.txt
 ```
 
-Expected demo: data records `{"temp_mc":21500}` and `{"temp_mc":21750}`;
-diagnostic `line 2: invalid reading`; one record rejected.
+Exit status is 0 for an all-valid stream, 1 for rejected records, and 2 for
+an I/O failure at the command boundary.
 
-## Copy and adapt
+## Five industry patterns to run
 
-Copy [block.py](lab/block.py) and call
-`filter_readings(source, output, errors, max_line_bytes=256)`. Outside
-the simulated demo, pass `sys.stdin.buffer`, `sys.stdout`, and `sys.stderr`.
-Each line is a UTF-8 JSON object with an integer `temp_mc` in millidegrees
-Celsius. Extra fields are discarded. Duplicate keys, out-of-range data,
-nonstandard JSON constants, and malformed records are rejected without
-echoing the source. An oversized record is drained to newline, and filtering
-then resumes. The function returns the number of rejected records.
+Run the primary demo with `make -C lab demo` and all four additional
+examples with `make -C lab examples`. Each checks its expected result.
 
-The limit includes the final linefeed when present. An invalid limit raises
-`ValueError`; I/O errors propagate, so the calling program can choose its
-own failure status. This tool expects a buffered blocking stream, not a
-nonblocking UART reader. For untrusted live input, also impose time and total
-input budgets, and rate-limit diagnostics.
+1. **[Separate data and diagnostics](lab/demo.c)**: Filter bounded sensor readings without putting the error text on stdout.
+2. **[Exact binary frame](lab/examples/02_exact_binary_frame.c)**: Distinguish a full little-endian word, short frame, and clean EOF.
+3. **[Escape control bytes](lab/examples/03_escape_control_bytes.c)**: Represent control characters as printable data so they cannot forge terminals or log lines.
+4. **[Write all with EINTR recovery](lab/examples/04_write_all.c)**: Use a fake sink to exercise partial progress, interruption, and a zero-write failure.
+5. **[Flush a prompt before reading](lab/examples/05_flush_command_prompt.c)**: Ensure a redirected or buffered prompt appears before waiting for operator input.
 
-**Try it:** Feed an oversized line between two valid records and check that
-both valid records make it to output. Then add a bounded integer
-`sensor_id` field and write a test for a missing ID.
+## Copy into a project
 
-[See the tests](lab/test_block.py).
+Copy [block.h](lab/block.h) and [block.c](lab/block.c) and call
+`cb_filter_readings(input, output, errors)` with distinct, blocking
+`FILE *` streams. The helper returns -1 for I/O or argument failure, leaves
+streams owned by the caller, and flushes both outputs before reporting
+success. A record is an ASCII signed decimal integer in millidegrees
+Celsius, in range -55,000 to 150,000, without spaces. A leading minus is
+allowed; a leading plus is not. LF is the record separator, CRLF is
+accepted, and the final record can omit LF. The 48-byte limit excludes LF.
+An oversized record is drained through its boundary without growing RAM.
+
+**Limit:** A blocking source can stall indefinitely; add an outer timeout
+and rate limits for untrusted streams. stdout may already contain earlier
+accepted data if a later I/O error occurs. This is not an atomic output batch.
+
+**Try it:** Send a long invalid line between two valid readings. Check that
+the second valid line arrives on stdout without joining the diagnostic.
+
+[Runnable demo](lab/demo.c) · [Tests](lab/test_block.c)

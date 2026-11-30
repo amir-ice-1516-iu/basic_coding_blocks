@@ -1,24 +1,21 @@
-# 26. Networking: choose the most specific IP network
+# 26. Networking: longest-prefix matching in C
 
-![An address is parsed, checked against prefixes from narrowest to widest, and matched with a routing label.](lab/flow.svg)
+![Parse the address, keep the same family, compare prefix lengths, and return a route.](lab/flow.svg)
 
-Flow: Parse address | Filter by IP family | Try narrowest first | Return match or none
+**When to use it:** A gateway tags records by source subnet or an offline
+configuration checker explains which configured prefix an address matches.
+CIDR uses a slash followed by the count of network bits; a larger prefix
+length describes a more specific network.
 
-**When to use it:** An embedded gateway tags telemetry by source subnet,
-or a configuration tool needs to explain which configured route would
-match an address. A CIDR suffix such as `/24` states how many leading bits
-describe the network. Longer matching prefixes take precedence.
+## Build and try
 
-## Run
-
-From this topic folder:
+From this chapter on Linux or WSL, run:
 
 ```sh
-python lab/block.py
-python -m unittest discover -s lab -v
+make -C lab demo test
 ```
 
-Expected demo:
+The demo prints:
 
 ```text
 192.0.2.70 -> meter subnet
@@ -27,21 +24,37 @@ Expected demo:
 2001:db9::1 -> no route
 ```
 
+## Five runnable C examples
+
+Run every example with `make -C lab examples`.
+
+| # | Source | Reuse pattern |
+|---|---|---|
+| 01 | [Longest-prefix match](lab/demo.c) | Choose the most-specific matching configured route |
+| 02 | [Canonical IP display](lab/examples/02_ip_canonical.c) | Convert literal address text to bytes and back |
+| 03 | [Loopback classification](lab/examples/03_loopback_classification.c) | Recognize IPv4 and IPv6 loopback literals |
+| 04 | [Subnet capacity](lab/examples/04_subnet_capacity.c) | Calculate IPv4 address counts without overflowing at /0 |
+| 05 | [Endpoint labels](lab/examples/05_endpoint_labels.c) | Format address and port while distinguishing IPv6 colons |
+
+All examples are offline. The loopback classifier deliberately does not resolve
+names or apply a trust policy. It does not classify IPv4-mapped IPv6 addresses as
+IPv4.
+
 ## Copy / adapt
 
-Copy [block.py](lab/block.py). At startup call `compile_routes([(cidr, label), ...])`
-to validate and sort a small configuration table once. Duplicate prefixes,
-invalid addresses or prefixes, unset labels, and CIDRs containing host bits
-raise `ValueError`. Pass that tuple to `select_route(address, routes)`; the
-result is the matching immutable `Route` or `None`. A malformed input address
-raises `ValueError`. IPv4 and IPv6 are considered separately, including their
-default routes.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c) into a POSIX user-space
+project. `prefix_parse` converts a CIDR string into a binary entry using
+[`inet_pton`](https://www.man7.org/linux/man-pages/man3/inet_pton.3.html);
+it rejects nonzero host bits, invalid prefix widths and missing suffixes,
+without writing the output on error. Pass an array of valid entries and its
+length to `prefix_select`. The result is the best zero-based index, the
+table length for no match, or `-1` for invalid input. Equal-prefix matches
+keep the first configured entry. Check the return before indexing.
 
-This lab uses documentation-only example addresses and creates no sockets.
-It neither changes OS routes nor implements a firewall: a claimed source
-address is not identity, and route metrics/policy tables belong to the OS.
-Each lookup is linear in the configured prefixes; profile or use a trie or the
-kernel route interface for large tables.
+Everything stays offline; this code opens no socket and does not read or
+change the OS route table. A source address is not proof of identity.
+This linear scan is for small tables and does not implement metrics, routing
+policy, scoped IPv6 address resolution, or a firewall.
 
-**Try it:** Add a `/32` exception for an address inside the example `/26`.
-Predict the labels for that exact address and for its neighbor, then add tests.
+**Try it:** Add a `192.0.2.70/32` entry and test that it wins over the `/26`
+only for the exact address.

@@ -1,37 +1,43 @@
-# 06 · Merge fault intervals before measuring downtime
+# 06 · Merge overlapping outage intervals
 
-![Fault windows are validated, ordered by timestamp, merged, and totaled without double counting](lab/flow.svg)
+![Validate fault intervals, sort by start, merge overlaps and adjacencies, and then sum the nonoverlapping duration.](lab/flow.svg)
 
-Flow: Check time ranges | Sort by start | Merge overlapping | Sum union duration
+Two sensors can report overlapping faults for the same machine. Simply
+summing durations overcounts downtime. Sort by start and then build the
+union so each tick is counted once.
 
-An industrial dashboard may receive alarms from multiple sensors for one
-machine outage. Summing alarm durations double counts overlaps. Sort once and
-merge the ranges before calculating the covered duration.
+From this chapter, run `make -C lab demo test examples`. The demo prints **[10, 35)**,
+**[40, 42)**, and **Downtime: 27 ticks**.
 
-**Run from this folder** (Python 3.10+, standard library):
+## Five industry patterns to run
 
-```sh
-python lab/block.py
-python -m unittest discover -s lab -v
-```
+Run the primary demo with `make -C lab demo` and all four additional
+examples with `make -C lab examples`. Each checks its expected result.
 
-Expected demo: `Merged intervals: [(10, 35), (40, 42)]` and
-`Downtime: 27 ticks`.
+1. **[Interval union](lab/demo.c)**: Merge overlapping fault durations before totaling.
+2. **[Binary lower bound](lab/examples/02_lower_bound.c)**: Find the first matching or larger calibration breakpoint in a sorted array.
+3. **[Stable insertion sort](lab/examples/03_stable_small_sort.c)**: Keep the arrival order of equal-priority records in short batches.
+4. **[Moving average](lab/examples/04_moving_average.c)**: Smooth a fixed window with a widened accumulator.
+5. **[Elapsed time through rollover](lab/examples/05_elapsed_wrap.c)**: Use unsigned subtraction for an elapsed-time check across one counter wrap.
 
-## Copy and adapt
+## Copy into a project
 
-Copy [block.py](lab/block.py). `merge_intervals(iterable)` returns a new
-list of ordered, nonoverlapping intervals. `downtime(iterable)` returns
-their total length. Intervals are half-open: `[start, end)`. Zero-length
-intervals are ignored, adjacent intervals join, and negative, reversed,
-or noninteger boundaries raise `ValueError`.
+Copy [block.h](lab/block.h) and [block.c](lab/block.c). Provide a mutable
+array of `cb_interval` values and its element count. Intervals are half-open
+`[start, end)` using one unsigned 64-bit clock and one unit. On success,
+`cb_intervals_merge(items, &count, &total)` overwrites the leading
+`count` entries with the merged intervals and returns the union length
+through `total`. Empty ranges are dropped and adjacent ranges join.
+Reversed ranges return false without modifying the array or outputs.
+Copy the input first if other code needs original order or content.
 
-Time is O(n log n) from sorting, and additional memory is O(n). Establish
-one clock and one unit before merging. Clip events to the relevant reporting
-period; never compute plant availability from mixed machine IDs, an
-unbounded feed, or missing data without an explicit policy.
+**Limit:** The merge sweep is O(n), plus the C library's `qsort` time and
+scratch space. Bound the input size and choose a target-specific sort for
+strict timing or stack constraints. Do not combine multiple machines or
+clock domains, tick counter rollover, or missing telemetry without an
+explicit policy.
 
-**Try it:** Clip ranges to `[15, 40)` before merging. Test an interval
-ending exactly at 15, an interval crossing both bounds, and two overlaps.
+**Try it:** Clip ranges to a reporting period before merging. Test a range
+ending exactly at the window start and one spanning the full window.
 
-[See the tests](lab/test_block.py).
+[Runnable demo](lab/demo.c) · [Tests](lab/test_block.c)
